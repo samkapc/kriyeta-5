@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Data Flow Visualizer</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #1a202c;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-top: 60px;
+            z-index: 2;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: #64748b;
+            margin: 0;
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .flow-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            width: 90%;
+            max-width: 1100px;
+            z-index: 2;
+            position: relative;
+            padding: 60px 0;
+            flex-grow: 1;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 60px;
+            flex: 1;
+        }
+
+        /* Node Styling */
+        .icon-box {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            /* Changed from 50% to squircle for a modern look */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+            border: 2px solid #ffffff;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        .icon-box:hover {
+            transform: scale(1.1) translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .icon-box svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .source-icon {
+            background: #f8fafc;
+            color: #475569;
+            border-color: #e2e8f0;
+        }
+
+        .router-icon {
+            background: #f0f9ff;
+            color: #0284c7;
+            border-color: #bae6fd;
+        }
+
+        .cloud-icon {
+            background: #faf5ff;
+            color: #9333ea;
+            border-color: #e9d5ff;
+        }
+
+        .danger-icon {
+            background: #fef2f2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        .icon-box.hub-icon {
+            background: #eff6ff;
+            color: #2563eb;
+            border-color: #bfdbfe;
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            animation: pulse-ring 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .icon-box.hub-icon svg {
+            width: 36px;
+            height: 36px;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 20px rgba(59, 130, 246, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+            }
+        }
+
+        .split-col {
+            justify-content: space-evenly;
+        }
+
+        /* SVG Line & Energy Flow Animation */
+        .node-path {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+
+        .path-flow {
+            fill: none;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-dasharray: 8, 12;
+            animation: flow-line 1s linear infinite;
+        }
+
+        @keyframes flow-line {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+
+        /* Upgraded Payload Cards (Flowing Data) */
+        .payload-card {
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 8px;
+            box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            border-left: 4px solid #cbd5e1;
+        }
+
+        .payload-header {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 6px 8px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .payload-body {
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+        }
+
+        .payload-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pkey {
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        .pval {
+            color: #0f172a;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 70px;
+        }
+
+        /* Specific Status Styling for Cards */
+        .payload-card.original {
+            border-left-color: #3b82f6;
+            background: rgba(239, 246, 255, 0.9);
+        }
+
+        .payload-card.original .payload-header {
+            color: #2563eb;
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .payload-card.safe {
+            border-left-color: #10b981;
+            background: rgba(209, 250, 229, 0.9);
+        }
+
+        .payload-card.safe .payload-header {
+            color: #059669;
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .payload-card.danger {
+            border-left-color: #ef4444;
+            background: rgba(254, 242, 242, 0.9);
+        }
+
+        .payload-card.danger .payload-header {
+            color: #dc2626;
+            background: rgba(239, 68, 68, 0.05);
+        }
+    </style>
+</head>
+
+<body>
+    <svg id="canvas"></svg>
+
+    <div class="header">
+        <h1>Privacy-Filtered Data Flow</h1>
+        <p>Real-time visualization of IoT data anonymization and routing</p>
+    </div>
+
+    <div class="flow-container">
+        <div class="column">
+            <div class="icon-box source-icon node" id="device">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+            </div>
+        </div>
+        <div class="column">
+            <div class="icon-box hub-icon node hub" id="proxy">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="column split-col">
+            <div class="icon-box danger-icon node danger" id="trash">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+            </div>
+            <div class="icon-box router-icon node" id="router">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="8" x="2" y="14" rx="2"></rect>
+                    <path d="M6.01 18H6"></path>
+                    <path d="M10.01 18H10"></path>
+                    <path d="M15 10v4"></path>
+                    <path d="M17.84 7.17a4 4 0 0 0-5.66 0"></path>
+                    <path d="M20.66 4.34a8 8 0 0 0-11.31 0"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="column">
+            <div class="icon-box cloud-icon node" id="cloud">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sampleData = {
+            cleaned_payload: {
+                deviceId: "BULB-L9W",
+                status: "OFF",
+            },
+            original_payload: {
+                deviceId: "BULB-L9W",
+                lat: 28.61,
+                long: 77.20,
+                mac: "4A:11:AE...",
+                networks: "[Array]",
+                status: "OFF",
+                tz: "Kolkata",
+            },
+            removed_keys: ["lat", "long", "mac", "networks", "tz"],
+        };
+
+        const DOM = { cvs: document.getElementById("canvas") };
+
+        const connections = [
+            { from: "device", to: "proxy", color: "rgba(59, 130, 246, 0.4)", begin: 0.5, dur: 2.0 },
+            { from: "proxy", to: "router", color: "rgba(16, 185, 129, 0.4)", begin: 2.5, dur: 2.0 },
+            { from: "proxy", to: "trash", color: "rgba(239, 68, 68, 0.4)", begin: 2.5, dur: 2.0 },
+            { from: "router", to: "cloud", color: "rgba(139, 92, 246, 0.4)", begin: 4.5, dur: 2.0 },
+        ];
+
+        function renderSplines() {
+            let html = "";
+            connections.forEach((conn, i) => {
+                const fromEl = document.getElementById(conn.from);
+                const toEl = document.getElementById(conn.to);
+                if (!fromEl || !toEl) return;
+
+                const fR = fromEl.getBoundingClientRect();
+                const tR = toEl.getBoundingClientRect();
+                let sx = fR.right, sy = fR.top + fR.height / 2;
+                let ex = tR.left, ey = tR.top + tR.height / 2;
+                let cx1 = sx + (ex - sx) * 0.5, cy1 = sy;
+                let cx2 = sx + (ex - sx) * 0.5, cy2 = ey;
+
+                const pID = `path_n${i}`;
+                const dPath = `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${ex} ${ey}`;
+
+                // Base path + Animated flowing energy path + invisible guide path for packets
+                html += `
+                    <path class="node-path" d="${dPath}"></path>
+                    <path class="path-flow" d="${dPath}" style="stroke: ${conn.color};"></path>
+                    <path id="${pID}" d="${dPath}" fill="none" stroke="transparent" stroke-width="0"></path>
+                `;
+
+                let packets = [];
+                if (conn.from === "device") {
+                    packets = [
+                        { data: { deviceId: sampleData.original_payload.deviceId, status: sampleData.original_payload.status }, cls: "original" },
+                        { data: { lat: sampleData.original_payload.lat, long: sampleData.original_payload.long, tz: sampleData.original_payload.tz }, cls: "original" },
+                        { data: { networks: "2 saved", mac: sampleData.original_payload.mac }, cls: "original" },
+                    ];
+                } else if (conn.to === "trash") {
+                    packets = [
+                        { data: { lat: sampleData.original_payload.lat, long: sampleData.original_payload.long }, cls: "danger" },
+                        { data: { mac: sampleData.original_payload.mac, networks: "[Array]" }, cls: "danger" },
+                    ];
+                } else {
+                    packets = [{ data: sampleData.cleaned_payload, cls: "safe" }];
+                }
+
+                packets.forEach((pkt, pIndex) => {
+                    const packetBegin = conn.begin + pIndex * 0.4;
+
+                    // Build sleek HTML rows instead of raw JSON
+                    const rowsHtml = Object.entries(pkt.data).map(([k, v]) =>
+                        `<div class="payload-row"><span class="pkey">${k}</span><span class="pval">${v}</span></div>`
+                    ).join('');
+
+                    const icon = pkt.cls === 'original' ? '📡' : pkt.cls === 'safe' ? '✓' : '✗';
+                    const title = pkt.cls === 'original' ? 'RAW DATA' : pkt.cls === 'safe' ? 'CLEANED' : 'DISCARDED';
+
+                    // Adjusted width and height for the new formatted cards
+                    html += `
+                    <g opacity="0">
+                        <foreignObject width="140" height="75" x="-70" y="-37">
+                            <div class="payload-card ${pkt.cls}" xmlns="http://www.w3.org/1999/xhtml">
+                                <div class="payload-header">
+                                    <span>${icon} ${title}</span>
+                                </div>
+                                <div class="payload-body">
+                                    ${rowsHtml}
+                                </div>
+                            </div>
+                        </foreignObject>
+                        <animate attributeName="opacity" from="0" to="1" dur="0.2s" begin="${packetBegin}s" fill="freeze" />
+                        <animate attributeName="opacity" from="1" to="0" dur="0.2s" begin="${packetBegin + conn.dur - 0.2}s" fill="freeze" />
+                        <animateMotion dur="${conn.dur}s" begin="${packetBegin}s" fill="freeze" repeatCount="1">
+                            <mpath href="#${pID}" />
+                        </animateMotion>
+                    </g>
+                    `;
+                });
+            });
+            DOM.cvs.innerHTML = html;
+        }
+
+        window.addEventListener("load", () => setTimeout(renderSplines, 100));
+        window.addEventListener("resize", renderSplines);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3 DP IoT</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #05050a;
+            --primary: #00f0ff;
+            --secondary: #805ad5;
+            --danger: #ff003c;
+            --success: #00ff9d;
+            --glass-bg: rgba(20, 20, 30, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-dim: #8b949e;
+            --font-ui: 'Inter', sans-serif;
+            --font-data: 'Rajdhani', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: var(--font-ui);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(128, 90, 213, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 240, 255, 0.15), transparent 25%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Ambient animated grid */
+        .cyber-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px);
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 0 40px;
+            }
+        }
+
+        header {
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .header-title {
+            font-family: var(--font-data);
+            font-size: 24px;
+            color: var(--primary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .btn-icon {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: var(--font-data);
+            font-weight: bold;
+        }
+
+        .btn-icon:hover {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+        }
+
+        /* Layer 2: Insights Bar */
+        .insights-bar {
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.1), transparent);
+            border-top: 1px solid rgba(0, 240, 255, 0.2);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+            width: 100%;
+            text-align: center;
+            padding: 10px;
+            font-family: var(--font-data);
+            font-size: 16px;
+            letter-spacing: 1px;
+            color: var(--primary);
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            transition: color 0.3s;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 30px;
+            width: 100%;
+            max-width: 1400px;
+            padding: 20px;
+            flex-grow: 1;
+            align-items: center;
+        }
+
+        /* Glass Cards */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s, border-color 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transform: skewX(-20deg);
+            transition: 0.5s;
+        }
+
+        .glass-card:hover::before {
+            left: 150%;
+        }
+
+        .card-title {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .card-value {
+            font-family: var(--font-data);
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            transition: color 0.3s;
+        }
+
+        .card-insight {
+            font-size: 13px;
+            color: var(--success);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Left/Right Columns */
+        .col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Hero Section */
+        .hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .bulb-wrapper {
+            position: relative;
+            width: 300px;
+            height: 450px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .bulb-wrapper:active {
+            transform: scale(0.95);
+        }
+
+        .bulb-wrapper img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.4s ease, filter 0.2s ease;
+        }
+
+        .b-off {
+            opacity: 1;
+            z-index: 1;
+        }
+
+        .b-on {
+            opacity: 0;
+            z-index: 2;
+        }
+
+        .is-on .b-off {
+            opacity: 0;
+        }
+
+        .is-on .b-on {
+            opacity: 1;
+        }
+
+        .system-status {
+            margin-top: -20px;
+            font-family: var(--font-data);
+            font-size: 28px;
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: var(--text-dim);
+            transition: 0.4s;
+        }
+
+        .is-on+.system-status {
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary);
+        }
+
+        /* Mini Map */
+        .mini-map {
+            height: 120px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            background-image: radial-gradient(circle at center, rgba(0, 240, 255, 0.2) 0%, transparent 70%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .radar-line {
+            width: 100%;
+            height: 1px;
+            background: var(--primary);
+            position: absolute;
+            animation: scan 4s linear infinite;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        .map-pin {
+            width: 8px;
+            height: 8px;
+            background: var(--danger);
+            border-radius: 50%;
+            box-shadow: 0 0 15px 5px rgba(255, 0, 60, 0.6);
+            position: relative;
+        }
+
+        .map-pin::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 1px solid var(--danger);
+            border-radius: 50%;
+            animation: ping 1.5s ease-out infinite;
+        }
+
+        @keyframes ping {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        /* Network Modal / Details */
+        .network-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .net-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+
+        .net-str {
+            font-family: var(--font-data);
+            font-weight: bold;
+            color: var(--success);
+        }
+
+        /* Layer 3: Inspector Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .inspector {
+            width: 600px;
+            max-width: 90%;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+            transform: scale(0.95);
+            transition: 0.3s;
+        }
+
+        .modal-overlay.active .inspector {
+            transform: scale(1);
+        }
+
+        .ins-header {
+            background: #161b22;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #30363d;
+            font-family: monospace;
+            color: #8b949e;
+        }
+
+        .ins-body {
+            padding: 20px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #c9d1d9;
+            background: #0d1117;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            color: #7ee787;
+        }
+
+        .key {
+            color: #79c0ff;
+        }
+
+        @media (max-width: 1000px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            .hero {
+                order: -1;
+                margin-bottom: 40px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="cyber-grid"></div>
+
+    <header>
+        <div class="header-title">DATA // PIRATES</div>
+        <div class="btn-icon" id="btnInspect" title="Deep Inspection">i</div>
+    </header>
+
+    <div class="insights-bar" id="topInsight">SYSTEM INITIALIZING...</div>
+
+    <main>
+        <!-- Left Column -->
+        <div class="col">
+            <!-- Power Card -->
+            <div class="glass-card">
+                <div class="card-title">Power Draw <span id="pwrDot">●</span></div>
+                <div class="card-value" id="valWattage">0.0 <span style="font-size:16px;color:var(--text-dim)">W</span>
+                </div>
+                <div class="card-insight" id="insWattage">⚡ Zero Draw</div>
+            </div>
+
+            <!-- Voltage Card -->
+            <div class="glass-card">
+                <div class="card-title">Line Voltage</div>
+                <div class="card-value" id="valVoltage">232.0 <span
+                        style="font-size:16px;color:var(--text-dim)">V</span></div>
+                <div class="card-insight" id="insVoltage" style="color:var(--success)">✅ Highly Stable</div>
+            </div>
+
+            <!-- Location Card -->
+            <div class="glass-card">
+                <div class="card-title">Geo-Location</div>
+                <div class="mini-map">
+                    <div class="radar-line"></div>
+                    <div class="map-pin"></div>
+                </div>
+                <div style="margin-top: 10px; font-size: 14px; font-weight: bold;">New Delhi, India</div>
+                <div style="font-size: 12px; color: var(--text-dim);">LAT: 28.6139 | LNG: 77.2090</div>
+            </div>
+        </div>
+
+        <!-- Center Column (Hero) -->
+        <div class="hero">
+            <div class="bulb-wrapper" id="bulbTrigger">
+                <img src="assets/bulb.png" alt="Bulb Off" class="b-off">
+                <img src="assets/bulb_glowing_neon.png" alt="Bulb On" class="b-on" id="glowBulb">
+            </div>
+            <div class="system-status" id="sysLabel">OFFLINE</div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col">
+            <!-- Signal Card -->
+            <div class="glass-card">
+                <div class="card-title">Link Quality</div>
+                <div class="card-value" id="valSignal">-58 <span style="font-size:16px;color:var(--text-dim)">dBm</span>
+                </div>
+                <div class="card-insight" id="insSignal" style="color:var(--primary)">📶 Excellent Connection</div>
+            </div>
+
+            <!-- Uptime Card -->
+            <div class="glass-card">
+                <div class="card-title">System Uptime</div>
+                <div class="card-value" id="valUptime" style="font-size: 28px;">12h 41m</div>
+                <div class="card-insight" style="color:var(--text-dim)">Since last reboot</div>
+            </div>
+
+            <!-- Networks Card -->
+            <div class="glass-card">
+                <div class="card-title">Local Networks Scan</div>
+                <div class="network-list" id="netList">
+                    <!-- populated by js -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Deep Inspection Modal -->
+    <div class="modal-overlay" id="inspectorModal">
+        <div class="inspector">
+            <div class="ins-header">
+                <span>[ TERMINAL ] - Device Metadata</span>
+                <span class="close-btn" id="btnCloseIns">✕ CLOSE</span>
+            </div>
+            <div class="ins-body">
+                <pre id="jsonDump"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Core Payload
+        let ioTData = {
+            deviceId: "PLUG-IN-001",
+            macAddress: "4A:11:AE:99:BK:22",
+            timestamp: 1711900045,
+            status: "ON",
+            wattage: 1450.8,
+            voltage: 232.4,
+            uptime: 45672,
+            signal: -58,
+            lat: 28.6139,
+            long: 77.2090,
+            timezone: "Asia/Kolkata",
+            networks: [
+                { ssid: "Sanyam_Home", bssid: "00:AA:11:22:33:44", rssi: -42 },
+                { ssid: "Airtel_99", bssid: "BB:22:CC:DD:EE:FF", rssi: -88 }
+            ]
+        };
+
+        const serverIp = "192.168.29.194";
+        const serverPort = "3001";
+
+        // Elements
+        const elBulbWrap = document.getElementById('bulbTrigger');
+        const elGlowBulb = document.getElementById('glowBulb');
+        const elSysLabel = document.getElementById('sysLabel');
+        const elTopInsight = document.getElementById('topInsight');
+
+        const elValWattage = document.getElementById('valWattage');
+        const elInsWattage = document.getElementById('insWattage');
+        const elPwrDot = document.getElementById('pwrDot');
+
+        const elValVoltage = document.getElementById('valVoltage');
+        const elInsVoltage = document.getElementById('insVoltage');
+
+        const elValSignal = document.getElementById('valSignal');
+        const elInsSignal = document.getElementById('insSignal');
+
+        const elValUptime = document.getElementById('valUptime');
+        const elNetList = document.getElementById('netList');
+
+        const elJsonDump = document.getElementById('jsonDump');
+        const modal = document.getElementById('inspectorModal');
+
+        // Helpers
+        const jitter = (base, variance) => base + (Math.random() * variance * 2 - variance);
+
+        const formatUptime = (seconds) => {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            return `${h}h ${m}m`;
+        };
+
+        const syntaxHighlight = (json) => {
+            if (typeof json != 'string') json = JSON.stringify(json, undefined, 2);
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) { cls = 'key'; match = match.replace(/"/g, ''); } else { cls = 'string'; }
+                } else if (/true|false/.test(match)) { cls = 'boolean'; } else if (/null/.test(match)) { cls = 'null'; }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        };
+
+        // UI Core Renderer
+        const updateGodTierUI = () => {
+            // 1. Bulb & Hero Logic
+            const isOn = ioTData.status === "ON";
+            if (isOn) {
+                elBulbWrap.classList.add('is-on');
+                elSysLabel.textContent = "SYSTEM ACTIVE";
+                elSysLabel.style.color = "var(--primary)";
+                // Dynamic brightness based on wattage
+                const intensity = Math.min(1.5, Math.max(0.5, ioTData.wattage / 1000));
+                elGlowBulb.style.filter = `drop-shadow(0 0 ${40 * intensity}px rgba(0, 240, 255, ${0.4 * intensity})) brightness(${intensity})`;
+            } else {
+                elBulbWrap.classList.remove('is-on');
+                elSysLabel.textContent = "SYSTEM STANDBY";
+                elSysLabel.style.color = "var(--text-dim)";
+            }
+
+            // 2. Power Logic
+            const currentWattage = isOn ? ioTData.wattage : 0;
+            elValWattage.innerHTML = `${currentWattage.toFixed(1)} <span style="font-size:16px;color:var(--text-dim)">W</span>`;
+            if (!isOn) {
+                elInsWattage.innerHTML = "⚡ Zero Draw"; elInsWattage.style.color = "var(--text-dim)";
+                elPwrDot.style.color = "var(--text-dim)";
+                elValWattage.style.color = "var(--text-main)";
+            } else if (currentWattage > 1000) {
+                elInsWattage.innerHTML = "⚠️ High Power Usage"; elInsWattage.style.color = "var(--danger)";
+                elPwrDot.style.color = "var(--danger)";
+                elValWattage.style.color = "var(--danger)";
+            } else {
+                elInsWattage.innerHTML = "⚡ Normal Nominal Draw"; elInsWattage.style.color = "var(--primary)";
+                elPwrDot.style.color = "var(--primary)";
+                elValWattage.style.color = "var(--primary)";
+            }
+
+            // 3. Voltage Logic
+            elValVoltage.innerHTML = `${isOn ? ioTData.voltage.toFixed(1) : 0} <span style="font-size:16px;color:var(--text-dim)">V</span>`;
+            if (!isOn) {
+                elInsVoltage.innerHTML = "🔌 Circuit Open"; elInsVoltage.style.color = "var(--text-dim)";
+            } else if (ioTData.voltage < 210 || ioTData.voltage > 250) {
+                elInsVoltage.innerHTML = "⚠️ Voltage Fluctuating"; elInsVoltage.style.color = "var(--danger)";
+            } else {
+                elInsVoltage.innerHTML = "✅ Highly Stable"; elInsVoltage.style.color = "var(--success)";
+            }
+
+            // 4. Signal Logic
+            elValSignal.innerHTML = `${ioTData.signal} <span style="font-size:16px;color:var(--text-dim)">dBm</span>`;
+            if (ioTData.signal > -60) {
+                elInsSignal.innerHTML = "📶 Excellent Connection"; elInsSignal.style.color = "var(--primary)";
+            } else if (ioTData.signal > -80) {
+                elInsSignal.innerHTML = "📶 Good Connection"; elInsSignal.style.color = "var(--success)";
+            } else {
+                elInsSignal.innerHTML = "⚠️ Weak Signal"; elInsSignal.style.color = "var(--danger)";
+            }
+
+            // 5. Top Intelligence Bar
+            if (!isOn) elTopInsight.textContent = "DEVICE IN STANDBY MODE. AWAITING COMMAND.";
+            else if (currentWattage > 1000) elTopInsight.textContent = "HEAVY LOAD DETECTED ENFORCING CONTINUOUS MONITORING.";
+            else elTopInsight.textContent = "ALL SYSTEMS NOMINAL. TELEMETRY SYNC ACTIVE.";
+
+            // 6. Uptime
+            elValUptime.textContent = formatUptime(ioTData.uptime);
+
+            // 7. Networks
+            ioTData.networks.sort((a, b) => b.rssi - a.rssi);
+            elNetList.innerHTML = ioTData.networks.map(n => `
+                <div class="net-item">
+                    <span>${n.ssid}</span>
+                    <span class="net-str" style="color: ${n.rssi > -60 ? 'var(--primary)' : n.rssi > -80 ? 'var(--success)' : 'var(--danger)'}">${n.rssi} dBm</span>
+                </div>
+            `).join('');
+
+            // 8. Inspector JSON update
+            elJsonDump.innerHTML = syntaxHighlight(ioTData);
+        };
+
+        // Master Switch
+        elBulbWrap.addEventListener('click', () => {
+            if (ioTData.status === "ON") {
+                ioTData.status = "OFF";
+            } else {
+                ioTData.status = "ON";
+                ioTData.wattage = 1450.8;
+                ioTData.voltage = 232.4;
+            }
+            updateGodTierUI();
+        });
+
+        // Inspector Modal
+        document.getElementById('btnInspect').addEventListener('click', () => modal.classList.add('active'));
+        document.getElementById('btnCloseIns').addEventListener('click', () => modal.classList.remove('active'));
+
+        // Engine Loop
+        setInterval(async () => {
+            ioTData.uptime += 2;
+            ioTData.timestamp = Math.floor(Date.now() / 1000);
+
+            if (ioTData.status === "ON") {
+                ioTData.voltage = jitter(232.4, 2);
+                ioTData.wattage = jitter(1450.8, 12);
+            }
+            ioTData.signal = Math.round(jitter(-58, 2));
+
+            updateGodTierUI();
+
+            try {
+                await fetch(`http://${serverIp}:${serverPort}/ingest`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(ioTData),
+                });
+            } catch (err) { /* silent fail for sim */ }
+        }, 2000);
+
+        // Init
+        updateGodTierUI();
+    </script>
+</body>
+
+</html>

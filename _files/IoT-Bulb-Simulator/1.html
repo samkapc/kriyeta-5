@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1 DP IoT</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #050505;
+            transition: background-color 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #fff;
+        }
+
+        body.light-mode {
+            background-color: #f5f5f7;
+            color: #333;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0 40px;
+            z-index: 100;
+        }
+
+        /* Floating Widgets Configuration */
+        .glass-widget {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 16px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        body.light-mode .glass-widget {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            color: #1a1a1a;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Float Animations */
+        @keyframes float-slow {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        @keyframes float-medium {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        .widget-top-left {
+            top: 40px;
+            left: 40px;
+            flex-direction: row;
+            gap: 12px;
+            padding: 12px 20px;
+            border-radius: 30px;
+            animation: float-slow 6s ease-in-out infinite;
+        }
+
+        .widget-top-right {
+            top: 40px;
+            right: 40px;
+            animation: float-medium 7s ease-in-out infinite;
+            animation-delay: 1s;
+        }
+
+        .widget-bottom-left {
+            bottom: 40px;
+            left: 40px;
+            animation: float-medium 8s ease-in-out infinite;
+            animation-delay: 2s;
+        }
+
+        .widget-bottom-right {
+            bottom: 40px;
+            right: 40px;
+            animation: float-slow 5s ease-in-out infinite;
+            animation-delay: 0.5s;
+        }
+
+        .widget-value {
+            font-size: 28px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+        }
+
+        .widget-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.6;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #ef4444;
+            box-shadow: 0 0 12px #ef4444;
+            transition: all 0.3s ease;
+        }
+
+        .indicator.connected {
+            background-color: #22c55e;
+            box-shadow: 0 0 12px #22c55e;
+        }
+
+        .status-text {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .bulb-container {
+            position: relative;
+            width: 40vmin;
+            height: 60vmin;
+            cursor: pointer;
+            transition: transform 0.3s ease-out;
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
+        }
+
+        .bulb-container:hover {
+            transform: translateY(-5px) scale(1.02);
+        }
+
+        .bulb-container img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        .bulb-on {
+            opacity: 0;
+        }
+
+        .bulb-off {
+            opacity: 1;
+        }
+
+        .bulb-container.active .bulb-on {
+            opacity: 1;
+            filter: drop-shadow(0 0 50px rgba(255, 230, 150, 0.8));
+        }
+
+        .bulb-container.active .bulb-off {
+            opacity: 0;
+        }
+
+        .bulb-container.active {
+            filter: drop-shadow(0 20px 40px rgba(255, 220, 100, 0.3));
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Top Left: Connection & Status Badge -->
+    <div class="glass-widget widget-top-left">
+        <div class="indicator" id="connectionIndicator"></div>
+        <span class="status-text" id="connectionText">Disconnected</span>
+        <div style="width: 1px; height: 16px; background: rgba(128,128,128,0.3); margin: 0 8px;"></div>
+        <span class="status-text" id="valStatus" style="opacity: 0.8;">OFF</span>
+    </div>
+
+    <!-- Top Right: Live Voltage -->
+    <div class="glass-widget widget-top-right">
+        <span class="widget-value" id="valVoltage">230.0V</span>
+        <span class="widget-label">Voltage</span>
+    </div>
+
+    <!-- Bottom Left: Signal Strength & Uptime -->
+    <div class="glass-widget widget-bottom-left" style="align-items: flex-start; padding: 20px 24px;">
+        <div style="margin-bottom: 12px;">
+            <span class="widget-value" id="valSignal" style="font-size: 22px;">-58dBm</span>
+            <span class="widget-label" style="display: block;">Wi-Fi Signal</span>
+        </div>
+        <div>
+            <span class="widget-value" id="valUptime" style="font-size: 22px;">00:00:00</span>
+            <span class="widget-label" style="display: block;">Uptime</span>
+        </div>
+    </div>
+
+    <!-- Bottom Right: Live Power Draw -->
+    <div class="glass-widget widget-bottom-right">
+        <span class="widget-value" id="valWattage">0.0W</span>
+        <span class="widget-label">Power Draw</span>
+    </div>
+
+    <div class="bulb-container" id="bulbContainer">
+        <img src="assets/bulb.png" alt="Bulb Off" class="bulb-off">
+        <img src="assets/bulb_glowing.png" alt="Bulb On" class="bulb-on">
+    </div>
+
+    <script>
+        const body = document.body;
+        const bulbContainer = document.getElementById('bulbContainer');
+
+        let telemetryData = {
+            deviceId: "PLUG-IN-001",
+            macAddress: "4A:11:AE:99:BK:22",
+            timestamp: Math.floor(Date.now() / 1000),
+            status: "OFF",
+            wattage: 0,
+            voltage: 232.4,
+            uptime: 45672,
+            signal: -58,
+            lat: 28.6139,
+            long: 77.2090,
+            timezone: "Asia/Kolkata",
+            networks: [
+                { ssid: "Sanyam_Home", bssid: "00:AA:11:22:33:44", rssi: -42 },
+                { ssid: "Airtel_99", bssid: "BB:22:CC:DD:EE:FF", rssi: -88 }
+            ]
+        };
+
+        const serverIp = "192.168.29.194";
+        const serverPort = "3001";
+
+        const setConnectionStatus = (isConnected) => {
+            const indicator = document.getElementById('connectionIndicator');
+            const text = document.getElementById('connectionText');
+            if (isConnected) {
+                indicator.classList.add('connected');
+                text.textContent = 'Connected';
+            } else {
+                indicator.classList.remove('connected');
+                text.textContent = 'Disconnected';
+            }
+        };
+
+        const formatUptime = (seconds) => {
+            const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+            const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        };
+
+        const updateUI = () => {
+            document.getElementById('valStatus').textContent = telemetryData.status;
+            document.getElementById('valVoltage').textContent = telemetryData.voltage.toFixed(1) + 'V';
+            document.getElementById('valWattage').textContent = telemetryData.wattage.toFixed(1) + 'W';
+            document.getElementById('valSignal').textContent = telemetryData.signal + 'dBm';
+            document.getElementById('valUptime').textContent = formatUptime(telemetryData.uptime);
+        };
+
+        bulbContainer.addEventListener('click', () => {
+            const isActive = bulbContainer.classList.toggle('active');
+            body.classList.toggle('light-mode');
+            telemetryData.status = isActive ? "ON" : "OFF";
+            updateUI();
+        });
+
+        const jitter = (base, variance) => base + (Math.random() * variance * 2 - variance);
+
+        setInterval(async () => {
+            telemetryData.uptime += 2;
+            telemetryData.timestamp = Math.floor(Date.now() / 1000);
+
+            telemetryData.voltage = jitter(230, 2);
+            telemetryData.signal = Math.round(jitter(-58, 2));
+
+            if (telemetryData.status === "ON") {
+                telemetryData.wattage = jitter(9, 0.5);
+            } else {
+                telemetryData.wattage = 0;
+            }
+
+            updateUI();
+
+            try {
+                const response = await fetch(`http://${serverIp}:${serverPort}/ingest`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(telemetryData),
+                });
+                setConnectionStatus(response.ok);
+            } catch (err) {
+                setConnectionStatus(false);
+            }
+        }, 2000);
+
+        updateUI();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>0 DP IoT</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #07090e;
+            --primary: #00f0ff;
+            --glass-bg: rgba(20, 25, 35, 0.5);
+            --glass-border: rgba(0, 240, 255, 0.2);
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Background grid for depth */
+        .bg-grid {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                radial-gradient(ellipse at center, rgba(0, 240, 255, 0.05) 0%, transparent 50%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            pointer-events: none;
+        }
+
+        /* SVG Connection canvas */
+        .svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .line-glow {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 2;
+            stroke-dasharray: 8 8;
+            opacity: 0.3;
+            transition: 0.5s;
+        }
+
+        .line-solid {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 1.5;
+            opacity: 0.8;
+            transition: 0.5s;
+        }
+
+        body.is-off .line-glow,
+        body.is-off .line-solid {
+            stroke: var(--text-muted);
+            opacity: 0.1;
+        }
+
+        /* Container for UI elements */
+        .layout {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 5vw;
+        }
+
+        /* The Hero Bulb */
+        .bulb-node {
+            position: relative;
+            width: 250px;
+            height: 350px;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
+        }
+
+        .bulb-node:hover {
+            transform: scale(1.05);
+        }
+
+        .bulb-node:active {
+            transform: scale(0.95);
+        }
+
+        .bulb-node img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity 0.5s, filter 0.3s;
+        }
+
+        .b-off {
+            opacity: 1;
+            z-index: 1;
+        }
+
+        .b-on {
+            opacity: 0;
+            z-index: 2;
+        }
+
+        body:not(.is-off) .b-off {
+            opacity: 0;
+        }
+
+        body:not(.is-off) .b-on {
+            opacity: 1;
+            filter: drop-shadow(0 0 50px rgba(0, 240, 255, 0.4));
+        }
+
+        /* Glassmorphism Info Card */
+        .info-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            width: 320px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+            position: relative;
+            transition: all 0.4s ease;
+        }
+
+        body.is-off .info-card {
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Connection Anchor Point on Card */
+        .anchor-point {
+            position: absolute;
+            top: 50%;
+            left: -6px;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: var(--bg-color);
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            transition: 0.4s;
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        body.is-off .anchor-point {
+            border-color: var(--text-muted);
+            box-shadow: none;
+        }
+
+        /* Card Contents */
+        .card-header {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--primary);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: color 0.4s;
+        }
+
+        body.is-off .card-header {
+            color: var(--text-muted);
+        }
+
+        .pulse-indicator {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary);
+            animation: pulse 2s infinite;
+        }
+
+        body.is-off .pulse-indicator {
+            background: var(--text-muted);
+            animation: none;
+            box-shadow: none;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .data-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .data-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+
+        .data-unit {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 400;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Data Packet Animation */
+        .data-packet {
+            fill: #fff;
+            filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 15px var(--primary));
+            transition: opacity 0.3s;
+        }
+
+        body.is-off .data-packet {
+            opacity: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="bg-grid"></div>
+
+    <!-- The dynamic curved SVG line -->
+    <svg class="svg-layer" id="svgLayer">
+        <!-- Glow backing -->
+        <path id="curvePathGlow" class="line-glow" d=""></path>
+        <!-- Solid core line -->
+        <path id="curvePath" class="line-solid" d=""></path>
+
+        <!-- Travelling data packet -->
+        <circle class="data-packet" r="3">
+            <animateMotion dur="1.5s" repeatCount="indefinite">
+                <mpath href="#curvePath" />
+            </animateMotion>
+        </circle>
+    </svg>
+
+    <div class="layout">
+        <!-- Left: The Bulb -->
+        <div class="bulb-node" id="bulbTrigger">
+            <img src="assets/bulb.png" alt="Bulb Off" class="b-off">
+            <img src="assets/bulb_glowing_neon.png" alt="Bulb On" class="b-on">
+        </div>
+
+        <!-- Right: Telemetry Card -->
+        <div class="info-card" id="infoCard">
+            <div class="anchor-point"></div>
+
+            <div class="card-header">
+                <div class="pulse-indicator"></div>
+                <span id="cardTitle">Awaiting Data</span>
+            </div>
+
+            <div class="data-row">
+                <div class="data-label">Status</div>
+                <div class="data-val" id="valStatus" style="color: var(--primary);">ON</div>
+            </div>
+            <div class="data-row">
+                <div class="data-label">Power Draw</div>
+                <div class="data-val" id="valWattage">0.0 <span class="data-unit">W</span></div>
+            </div>
+            <div class="data-row">
+                <div class="data-label">Voltage</div>
+                <div class="data-val" id="valVoltage">0.0 <span class="data-unit">V</span></div>
+            </div>
+            <div class="data-row">
+                <div class="data-label">Signal</div>
+                <div class="data-val" id="valSignal">0 <span class="data-unit">dBm</span></div>
+            </div>
+            <div class="data-row">
+                <div class="data-label">Uptime</div>
+                <div class="data-val" id="valUptime" style="font-size: 16px;">0h 0m</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const state = {
+            status: "ON",
+            wattage: 1450.8,
+            voltage: 232.4,
+            uptime: 45672,
+            signal: -58
+        };
+
+        const els = {
+            body: document.body,
+            bulb: document.getElementById('bulbTrigger'),
+            card: document.getElementById('infoCard'),
+            path: document.getElementById('curvePath'),
+            pathGlow: document.getElementById('curvePathGlow'),
+            tStat: document.getElementById('valStatus'),
+            tWatt: document.getElementById('valWattage'),
+            tVolt: document.getElementById('valVoltage'),
+            tSig: document.getElementById('valSignal'),
+            tUp: document.getElementById('valUptime'),
+            cTitle: document.getElementById('cardTitle')
+        };
+
+        // Render Dynamic SVG Curve
+        function drawCurve() {
+            // Get positions relative to viewport
+            const bRect = els.bulb.getBoundingClientRect();
+            const cRect = els.card.getBoundingClientRect();
+
+            // Bulb Anchor (Center Right)
+            const sx = bRect.left + (bRect.width / 2) + 40;
+            const sy = bRect.top + (bRect.height / 2);
+
+            // Card Anchor (Center Left point)
+            const ex = cRect.left;
+            const ey = cRect.top + (cRect.height / 2);
+
+            // Control points for a smooth S-curve horizontally
+            const cx1 = sx + (ex - sx) / 2;
+            const cy1 = sy;
+            const cx2 = sx + (ex - sx) / 2;
+            const cy2 = ey;
+
+            const pathStr = `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${ex} ${ey}`;
+            els.path.setAttribute('d', pathStr);
+            els.pathGlow.setAttribute('d', pathStr);
+        }
+
+        window.addEventListener('resize', drawCurve);
+
+        // Ensure accurate rendering after initial paint
+        setTimeout(drawCurve, 50);
+
+        // Core Render Logic
+        const formatUp = (s) => `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+
+        function updateUI() {
+            const isOn = state.status === "ON";
+
+            els.body.classList.toggle('is-off', !isOn);
+
+            els.tStat.textContent = state.status;
+            els.tStat.style.color = isOn ? 'var(--primary)' : 'var(--text-muted)';
+            els.cTitle.textContent = isOn ? 'Live Telemetry Stream' : 'Connection Standby';
+
+            els.tWatt.innerHTML = `${(isOn ? state.wattage : 0).toFixed(1)} <span class="data-unit">W</span>`;
+            els.tVolt.innerHTML = `${(isOn ? state.voltage : 0).toFixed(1)} <span class="data-unit">V</span>`;
+            els.tSig.innerHTML = `${state.signal} <span class="data-unit">dBm</span>`;
+            els.tUp.textContent = formatUp(state.uptime);
+        }
+
+        // Toggle Switch
+        els.bulb.addEventListener('click', () => {
+            state.status = state.status === "ON" ? "OFF" : "ON";
+            if (state.status === "ON") {
+                state.wattage = 1450.8; state.voltage = 232.4;
+            }
+            updateUI();
+        });
+
+        // Background Telemetry Simulation
+        const jitter = (b, v) => b + (Math.random() * v * 2 - v);
+
+        setInterval(() => {
+            state.uptime += 2;
+
+            if (state.status === "ON") {
+                state.voltage = jitter(232.4, 2);
+                state.wattage = jitter(1450.8, 8);
+            }
+            state.signal = Math.round(jitter(-58, 2));
+
+            updateUI();
+        }, 2000);
+
+        // Init
+        updateUI();
+
+    </script>
+</body>
+
+</html>
