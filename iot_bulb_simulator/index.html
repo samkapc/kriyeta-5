@@ -753,7 +753,7 @@
 
         const heartbeat = async () => {
             try {
-                const res = await fetch('http://192.168.29.194:3002/proxy', {
+                const res = await fetch('http://10.88.131.196:3002/proxy', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(snapshotPayload())

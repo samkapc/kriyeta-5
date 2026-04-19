@@ -304,7 +304,7 @@ int main()
             std::this_thread::sleep_for(std::chrono::milliseconds(latency_ms));
         }
 
-        httplib::Client client("192.168.29.194", 3005);
+        httplib::Client client("172.16.48.184", 3005);
         client.set_connection_timeout(std::chrono::seconds(2));
         client.set_read_timeout(std::chrono::seconds(5));
         auto upstream_res = client.Post("/ingest", result.cleaned_payload.dump(), "application/json");
